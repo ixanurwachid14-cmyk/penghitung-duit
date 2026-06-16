@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Kas Pedagang - Money Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800">
+
+    <div class="max-w-4xl mx-auto p-4 sm:p-6">
+        <header class="text-center my-6">
+            <h1 class="text-3xl font-bold text-blue-600">📊 Buku Kas Pedagang</h1>
+            <p class="text-gray-500 text-sm mt-1">Catat pemasukan dan pengeluaran tokomu dengan mudah</p>
+        </header>
+
+        <!-- Kalender Navigasi -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6">
+            <div class="flex items-center justify-between mb-3 gap-2">
+                <button id="prev-date" class="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">
+                    ← Sebelumnya
+                </button>
+                <div class="text-center flex-1">
+                    <h3 id="current-date" class="text-base sm:text-lg font-bold text-gray-800"></h3>
+                    <button id="today-btn" class="text-xs text-blue-600 hover:underline mt-1">Hari Ini</button>
+                </div>
+                <button id="next-date" class="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-medium transition">
+                    Berikutnya →
+                </button>
+            </div>
+            <input type="date" id="date-picker" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none text-center">
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
+                <span class="text-sm text-gray-500 uppercase font-semibold">Total Saldo</span>
+                <h2 id="total-saldo" class="text-2xl font-bold text-gray-800 mt-1">Rp 0</h2>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
+                <span class="text-sm text-gray-500 uppercase font-semibold">Total Pemasukan</span>
+                <h2 id="total-pemasukan" class="text-2xl font-bold text-green-600 mt-1">Rp 0</h2>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-500">
+                <span class="text-sm text-gray-500 uppercase font-semibold">Total Pengeluaran</span>
+                <h2 id="total-pengeluaran" class="text-2xl font-bold text-red-600 mt-1">Rp 0</h2>
+            </div>
+        </div>
+
+        <!-- Grafik Visualisasi -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Grafik Donut -->
+            <div class="bg-white p-5 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold mb-4 text-gray-700">Perbandingan Hari Ini</h3>
+                <div class="relative" style="height: 250px;">
+                    <canvas id="donutChart"></canvas>
+                </div>
+                <div id="chart-empty" class="text-center py-8 text-gray-400 hidden">
+                    Belum ada data untuk ditampilkan
+                </div>
+            </div>
+
+            <!-- Grafik Bar 7 Hari -->
+            <div class="bg-white p-5 rounded-xl shadow-sm">
+                <h3 class="text-lg font-bold mb-4 text-gray-700">Tren 7 Hari Terakhir</h3>
+                <div class="relative" style="height: 250px;">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar Visual -->
+        <div class="bg-white p-5 rounded-xl shadow-sm mb-6">
+            <h3 class="text-lg font-bold mb-4 text-gray-700">Visualisasi Keuangan Hari Ini</h3>
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-green-600 font-semibold">Pemasukan</span>
+                        <span id="progress-pemasukan" class="text-green-600 font-bold">Rp 0</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-4">
+                        <div id="bar-pemasukan" class="bg-green-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-red-600 font-semibold">Pengeluaran</span>
+                        <span id="progress-pengeluaran" class="text-red-600 font-bold">Rp 0</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-4">
+                        <div id="bar-pengeluaran" class="bg-red-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-gray-200">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600 font-semibold">Selisih (Saldo)</span>
+                        <span id="progress-saldo" class="font-bold">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-1 bg-white p-5 rounded-xl shadow-sm h-fit">
+                <h3 class="text-lg font-bold mb-4 text-gray-700">Tambah Transaksi</h3>
+                <form id="transaction-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Jenis Transaksi</label>
+                        <select id="type" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                            <option value="pemasukan">📈 Pemasukan (Penjualan)</option>
+                            <option value="pengeluaran">📉 Pengeluaran (Belanja Modal/Biaya)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Keterangan / Nama Barang</label>
+                        <input type="text" id="description" placeholder="Contoh: Jual Telur 5kg / Beli Plastik" required class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Jumlah (Rp)</label>
+                        <input type="number" id="amount" placeholder="Contoh: 50000" required class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200">
+                        Simpan Transaksi
+                    </button>
+                </form>
+            </div>
+
+            <div class="md:col-span-2 bg-white p-5 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-gray-700">Riwayat Transaksi</h3>
+                    <button id="clear-all" class="text-xs text-red-500 hover:underline">Hapus Semua Data</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-200 text-gray-400 text-sm">
+                                <th class="pb-2 font-medium">Keterangan</th>
+                                <th class="pb-2 font-medium">Jenis</th>
+                                <th class="pb-2 font-medium text-right">Jumlah</th>
+                                <th class="pb-2 text-center font-medium w-10">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-list" class="divide-y divide-gray-100 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-state" class="text-center py-8 text-gray-400 hidden">
+                    Belum ada transaksi pada tanggal ini.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mengambil elemen HTML
+        const form = document.getElementById('transaction-form');
+        const descriptionInput = document.getElementById('description');
+        const amountInput = document.getElementById('amount');
+        const typeInput = document.getElementById('type');
+        const transactionList = document.getElementById('transaction-list');
+        const totalSaldoEl = document.getElementById('total-saldo');
+        const totalPemasukanEl = document.getElementById('total-pemasukan');
+        const totalPengeluaranEl = document.getElementById('total-pengeluaran');
+        const emptyState = document.getElementById('empty-state');
+        const clearAllBtn = document.getElementById('clear-all');
+        
+        // Elemen kalender
+        const currentDateEl = document.getElementById('current-date');
+        const datePickerEl = document.getElementById('date-picker');
+        const prevDateBtn = document.getElementById('prev-date');
+        const nextDateBtn = document.getElementById('next-date');
+        const todayBtn = document.getElementById('today-btn');
+
+        // Elemen grafik
+        const progressPemasukanEl = document.getElementById('progress-pemasukan');
+        const progressPengeluaranEl = document.getElementById('progress-pengeluaran');
+        const progressSaldoEl = document.getElementById('progress-saldo');
+        const barPemasukanEl = document.getElementById('bar-pemasukan');
+        const barPengeluaranEl = document.getElementById('bar-pengeluaran');
+        const chartEmptyEl = document.getElementById('chart-empty');
+
+        // Chart instances
+        let donutChart = null;
+        let barChart = null;
+
+        // Mengambil data dari LocalStorage (agar data tidak hilang saat web di-refresh)
+        let transactions = JSON.parse(localStorage.getItem('pedagang_transactions')) || [];
+        
+        // Tanggal yang sedang dipilih (default: hari ini)
+        let selectedDate = new Date();
+        selectedDate.setHours(0, 0, 0, 0);
+
+        // Fungsi format angka ke Rupiah
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', { 
+                style: 'currency', 
+                currency: 'IDR', 
+                maximumFractionDigits: 0 
+            }).format(angka);
+        }
+
+        // Fungsi format tanggal ke string YYYY-MM-DD
+        function formatDateToString(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        // Fungsi format tanggal ke tampilan Indonesia
+        function formatDateDisplay(date) {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString('id-ID', options);
+        }
+
+        // Fungsi update tampilan kalender
+        function updateCalendar() {
+            currentDateEl.innerText = formatDateDisplay(selectedDate);
+            datePickerEl.value = formatDateToString(selectedDate);
+            
+            // Disable tombol "Hari Berikutnya" jika tanggal yang dipilih adalah hari ini atau lebih
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const isToday = selectedDate.getTime() >= today.getTime();
+            
+            nextDateBtn.disabled = isToday;
+            
+            if (isToday) {
+                nextDateBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                nextDateBtn.classList.remove('hover:bg-gray-300');
+            } else {
+                nextDateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                nextDateBtn.classList.add('hover:bg-gray-300');
+            }
+        }
+
+        // Fungsi filter transaksi berdasarkan tanggal
+        function getTransactionsByDate(date) {
+            const dateString = formatDateToString(date);
+            return transactions.filter(function(tx) {
+                return tx.date === dateString;
+            });
+        }
+
+        // Fungsi untuk mendapatkan data 7 hari terakhir
+        function getLast7DaysData() {
+            const data = [];
+            const today = new Date(selectedDate);
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                
+                const dateString = formatDateToString(date);
+                const dayTransactions = transactions.filter(function(tx) {
+                    return tx.date === dateString;
+                });
+                
+                let pemasukan = 0;
+                let pengeluaran = 0;
+                
+                dayTransactions.forEach(function(tx) {
+                    if (tx.type === 'pemasukan') {
+                        pemasukan += tx.amount;
+                    } else {
+                        pengeluaran += tx.amount;
+                    }
+                });
+                
+                const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                const dayName = dayNames[date.getDay()];
+                const dateLabel = date.getDate() + '/' + (date.getMonth() + 1);
+                
+                data.push({
+                    label: dayName + ' ' + dateLabel,
+                    pemasukan: pemasukan,
+                    pengeluaran: pengeluaran
+                });
+            }
+            
+            return data;
+        }
+
+        // Fungsi update grafik donut
+        function updateDonutChart(pemasukan, pengeluaran) {
+            const canvas = document.getElementById('donutChart');
+            const ctx = canvas.getContext('2d');
+            
+            if (pemasukan === 0 && pengeluaran === 0) {
+                canvas.style.display = 'none';
+                chartEmptyEl.classList.remove('hidden');
+                if (donutChart) {
+                    donutChart.destroy();
+                    donutChart = null;
+                }
+                return;
+            }
+            
+            canvas.style.display = 'block';
+            chartEmptyEl.classList.add('hidden');
+            
+            if (donutChart) {
+                donutChart.destroy();
+            }
+            
+            donutChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pemasukan', 'Pengeluaran'],
+                    datasets: [{
+                        data: [pemasukan, pengeluaran],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = formatRupiah(context.parsed);
+                                    return label + ': ' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Fungsi update grafik bar 7 hari
+        function updateBarChart() {
+            const canvas = document.getElementById('barChart');
+            const ctx = canvas.getContext('2d');
+            const data = getLast7DaysData();
+            
+            if (barChart) {
+                barChart.destroy();
+            }
+            
+            barChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(function(d) { return d.label; }),
+                    datasets: [
+                        {
+                            label: 'Pemasukan',
+                            data: data.map(function(d) { return d.pemasukan; }),
+                            backgroundColor: '#10b981',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Pengeluaran',
+                            data: data.map(function(d) { return d.pengeluaran; }),
+                            backgroundColor: '#ef4444',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Rp ' + (value / 1000) + 'k';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = formatRupiah(context.parsed.y);
+                                    return label + ': ' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Fungsi update progress bar
+        function updateProgressBars(pemasukan, pengeluaran, saldo) {
+            progressPemasukanEl.innerText = formatRupiah(pemasukan);
+            progressPengeluaranEl.innerText = formatRupiah(pengeluaran);
+            progressSaldoEl.innerText = formatRupiah(saldo);
+            
+            const total = pemasukan + pengeluaran;
+            
+            if (total === 0) {
+                barPemasukanEl.style.width = '0%';
+                barPengeluaranEl.style.width = '0%';
+            } else {
+                const pemasukanPercent = (pemasukan / total) * 100;
+                const pengeluaranPercent = (pengeluaran / total) * 100;
+                
+                barPemasukanEl.style.width = pemasukanPercent + '%';
+                barPengeluaranEl.style.width = pengeluaranPercent + '%';
+            }
+            
+            // Update warna saldo
+            if (saldo < 0) {
+                progressSaldoEl.className = 'font-bold text-red-600';
+            } else if (saldo > 0) {
+                progressSaldoEl.className = 'font-bold text-green-600';
+            } else {
+                progressSaldoEl.className = 'font-bold text-gray-600';
+            }
+        }
+
+        // Fungsi memperbarui UI (Hitungan & Tabel)
+        function updateUI() {
+            transactionList.innerHTML = '';
+            
+            let pemasukan = 0;
+            let pengeluaran = 0;
+
+            // Filter transaksi berdasarkan tanggal yang dipilih
+            const filteredTransactions = getTransactionsByDate(selectedDate);
+
+            if (filteredTransactions.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filteredTransactions.forEach(function(tx) {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-gray-50";
+
+                const isPemasukan = tx.type === 'pemasukan';
+                if (isPemasukan) {
+                    pemasukan += tx.amount;
+                } else {
+                    pengeluaran += tx.amount;
+                }
+
+                const badgeClass = isPemasukan ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                const amountClass = isPemasukan ? 'text-green-600' : 'text-red-600';
+                const sign = isPemasukan ? '+' : '-';
+                const label = isPemasukan ? 'Masuk' : 'Keluar';
+
+                row.innerHTML = '<td class="py-3 font-medium text-gray-800">' + tx.description + '</td>' +
+                    '<td class="py-3">' +
+                    '<span class="px-2 py-1 text-xs rounded-full ' + badgeClass + '">' + label + '</span>' +
+                    '</td>' +
+                    '<td class="py-3 text-right font-bold ' + amountClass + '">' +
+                    sign + formatRupiah(tx.amount) +
+                    '</td>' +
+                    '<td class="py-3 text-center">' +
+                    '<button onclick="deleteTransaction(\'' + tx.id + '\')" class="text-gray-400 hover:text-red-500 transition">❌</button>' +
+                    '</td>';
+                
+                transactionList.appendChild(row);
+            });
+
+            const saldo = pemasukan - pengeluaran;
+
+            // Update Angka Dashboard
+            totalSaldoEl.innerText = formatRupiah(saldo);
+            totalPemasukanEl.innerText = formatRupiah(pemasukan);
+            totalPengeluaranEl.innerText = formatRupiah(pengeluaran);
+
+            // Sesuaikan warna saldo jika minus
+            if (saldo < 0) {
+                totalSaldoEl.className = "text-2xl font-bold text-red-600 mt-1";
+            } else {
+                totalSaldoEl.className = "text-2xl font-bold text-gray-800 mt-1";
+            }
+
+            // Update kalender
+            updateCalendar();
+
+            // Update grafik dan progress bars
+            updateDonutChart(pemasukan, pengeluaran);
+            updateBarChart();
+            updateProgressBars(pemasukan, pengeluaran, saldo);
+
+            // Simpan ke LocalStorage
+            localStorage.setItem('pedagang_transactions', JSON.stringify(transactions));
+        }
+
+        // Fungsi Tambah Transaksi
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const newTx = {
+                id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9),
+                description: descriptionInput.value,
+                amount: parseInt(amountInput.value),
+                type: typeInput.value,
+                date: formatDateToString(selectedDate)
+            };
+
+            transactions.push(newTx);
+            updateUI();
+
+            // Reset Form
+            descriptionInput.value = '';
+            amountInput.value = '';
+            descriptionInput.focus();
+        });
+
+        // Fungsi Hapus Salah Satu Transaksi
+        window.deleteTransaction = function(id) {
+            if (confirm('Hapus transaksi ini?')) {
+                transactions = transactions.filter(function(tx) {
+                    return tx.id !== id;
+                });
+                updateUI();
+            }
+        };
+
+        // Fungsi Hapus Semua Data
+        clearAllBtn.addEventListener('click', function() {
+            if (confirm('Apakah Anda yakin ingin menghapus semua catatan kas?')) {
+                transactions = [];
+                updateUI();
+            }
+        });
+
+        // Event listener untuk navigasi kalender
+        prevDateBtn.addEventListener('click', function() {
+            selectedDate.setDate(selectedDate.getDate() - 1);
+            updateUI();
+        });
+
+        nextDateBtn.addEventListener('click', function() {
+            if (!nextDateBtn.disabled) {
+                selectedDate.setDate(selectedDate.getDate() + 1);
+                updateUI();
+            }
+        });
+
+        todayBtn.addEventListener('click', function() {
+            selectedDate = new Date();
+            selectedDate.setHours(0, 0, 0, 0);
+            updateUI();
+        });
+
+        datePickerEl.addEventListener('change', function() {
+            if (this.value) {
+                const parts = this.value.split('-');
+                selectedDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                selectedDate.setHours(0, 0, 0, 0);
+                updateUI();
+            }
+        });
+
+        // Migrasi data lama (untuk transaksi yang belum punya tanggal)
+        function migrateOldData() {
+            let needsMigration = false;
+            const today = formatDateToString(new Date());
+            
+            transactions = transactions.map(function(tx) {
+                let newTx = tx;
+                
+                if (!tx.date) {
+                    needsMigration = true;
+                    newTx = Object.assign({}, tx, { date: today });
+                }
+                
+                if (!tx.id) {
+                    needsMigration = true;
+                    newTx = Object.assign({}, newTx, { 
+                        id: Date.now().toString() + '-' + Math.random().toString(36).substr(2, 9)
+                    });
+                }
+                
+                return newTx;
+            });
+            
+            if (needsMigration) {
+                localStorage.setItem('pedagang_transactions', JSON.stringify(transactions));
+            }
+        }
+
+        // Jalankan migrasi dan UI pertama kali saat halaman dimuat
+        migrateOldData();
+        updateUI();
+    </script>
+</body>
+</html>
